@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/movie.dart';
+import '../state/watchlist_store.dart';
 
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.movie});
@@ -11,11 +12,12 @@ class DetailsScreen extends StatefulWidget {
 }
 
 class _DetailsScreenState extends State<DetailsScreen> {
-  bool _inWatchlist = false;
+  final _store = WatchlistStore.instance;
 
   @override
   Widget build(BuildContext context) {
     final movie = widget.movie;
+    final inWatchlist = _store.contains(movie.id);
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F0F14),
@@ -123,12 +125,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     height: 50,
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        setState(() => _inWatchlist = !_inWatchlist);
+                        _store.toggle(movie);
+                        setState(() {});
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             duration: const Duration(seconds: 1),
                             content: Text(
-                              _inWatchlist
+                              _store.contains(movie.id)
                                   ? 'Added to Watchlist'
                                   : 'Removed from Watchlist',
                             ),
@@ -136,12 +139,12 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         );
                       },
                       icon: Icon(
-                          _inWatchlist ? Icons.bookmark : Icons.bookmark_border),
-                      label: Text(_inWatchlist
+                          inWatchlist ? Icons.bookmark : Icons.bookmark_border),
+                      label: Text(inWatchlist
                           ? 'Remove from Watchlist'
                           : 'Add to Watchlist'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _inWatchlist
+                        backgroundColor: inWatchlist
                             ? const Color(0xFF1C1C24)
                             : const Color(0xFFE84545),
                         foregroundColor: Colors.white,

@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
 import '../data/mock_movies.dart';
 import '../models/movie.dart';
+import '../state/watchlist_store.dart';
 import 'details_screen.dart';
 
-class WatchlistScreen extends StatelessWidget {
+class WatchlistScreen extends StatefulWidget {
   const WatchlistScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final movies = mockMovies.take(3).toList();
+  State<WatchlistScreen> createState() => _WatchlistScreenState();
+}
 
+class _WatchlistScreenState extends State<WatchlistScreen> {
+  final _store = WatchlistStore.instance;
+
+  List<Movie> get _watchlistMovies {
+    final ids = _store.movieIds.toSet();
+    return mockMovies.where((m) => ids.contains(m.id)).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0F0F14),
       appBar: AppBar(
@@ -18,8 +29,13 @@ class WatchlistScreen extends StatelessWidget {
         title: const Text('My Watchlist',
             style: TextStyle(fontWeight: FontWeight.bold)),
       ),
-      body: movies.isEmpty
-          ? Center(
+      body: AnimatedBuilder(
+        animation: _store,
+        builder: (context, _) {
+          final movies = _watchlistMovies;
+
+          if (movies.isEmpty) {
+            return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -32,35 +48,45 @@ class WatchlistScreen extends StatelessWidget {
                   ),
                 ],
               ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: movies.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final movie = movies[index];
-                return _WatchlistTile(
-                  movie: movie,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DetailsScreen(movie: movie),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+            );
+          }
+
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: movies.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final movie = movies[index];
+              return _WatchlistTile(
+                movie: movie,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DetailsScreen(movie: movie),
+                    ),
+                  );
+                },
+                onRemove: () => _store.toggle(movie),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
 
 class _WatchlistTile extends StatelessWidget {
-  const _WatchlistTile({required this.movie, required this.onTap});
+  const _WatchlistTile({
+    required this.movie,
+    required this.onTap,
+    required this.onRemove,
+  });
 
   final Movie movie;
   final VoidCallback onTap;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +151,10 @@ class _WatchlistTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Colors.white38),
+              IconButton(
+                onPressed: onRemove,
+                icon: const Icon(Icons.close, color: Colors.white38),
+              ),
             ],
           ),
         ),
